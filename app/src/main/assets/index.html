@@ -3,41 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>সোনামণির ছোঁয়া খেলা</title>
+<title>সোনামণির খেলা</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#14213d;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-canvas{position:fixed;inset:0;width:100%;height:100%}
+html,body{margin:0;height:100%;overflow:hidden;background:#14213d;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#menu{height:100%;display:flex;flex-direction:column;justify-content:center;gap:24px;padding:24px;box-sizing:border-box}
+h1{color:#fff;text-align:center;margin:0}
+button{border:0;border-radius:28px;padding:28px;font-size:26px;font-weight:bold;color:#14213d}
+button span{display:block;font-size:64px}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:none}
 </style>
 </head>
 <body>
+<div id="menu">
+<h1>সোনামণির খেলা</h1>
+<button style="background:#ffd23f" onclick="start('shape')"><span>⭐</span>রঙিন আকৃতি</button>
+<button style="background:#3ddc97" onclick="start('emoji')"><span>🐶</span>ইমোজি মজা</button>
+</div>
 <canvas id="c"></canvas>
 <script>
-const c=document.getElementById('c'),x=c.getContext('2d');
+const c=document.getElementById('c'),x=c.getContext('2d'),menu=document.getElementById('menu');
+const colors=['#ff5d5d','#ffd23f','#3ddc97','#4cc9f0','#f78fe0','#ff9f43'];
 const notes=[262,294,330,392,440,523];
 const emojis=['🐶','🐱','🐰','🦁','🐘','🐥','🦋','🐠','🍎','🍌','🍓','⚽','🎈','🚗','🌸','🌈','⭐','🌙','😀','❤️'];
-let items=[],audio,last=0,n=0;
+let mode=null,items=[],audio,last=0,n=0;
 function size(){const d=devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d;x.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',size);size();
+addEventListener('resize',size);
+function start(m){mode=m;items=[];menu.style.display='none';c.style.display='block';size()}
+function inGame(){return mode!==null}
+function showMenu(){mode=null;items=[];c.style.display='none';menu.style.display='flex'}
 function sound(f){try{
 audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
 const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
 o.type='triangle';o.frequency.value=f*2;g.gain.setValueAtTime(0.001,t);g.gain.exponentialRampToValueAtTime(0.9,t+0.03);g.gain.exponentialRampToValueAtTime(0.001,t+0.5);
 const k=audio.createDynamicsCompressor();o.connect(g).connect(k).connect(audio.destination);o.start(t);o.stop(t+0.55)}catch(e){}}
 function add(px,py){
-items.push({x:px,y:py,k:emojis[n++%emojis.length],t:performance.now()});
+if(!mode)return;
+const i=Math.floor(Math.random()*6);
+items.push({x:px,y:py,c:colors[i],s:n%3,e:emojis[n%emojis.length],t:performance.now()});n++;
 if(items.length>25)items.shift();
-if(performance.now()-last>120){sound(notes[Math.floor(Math.random()*6)]);last=performance.now()}}
+if(performance.now()-last>120){sound(notes[i]);last=performance.now()}}
 c.addEventListener('pointerdown',e=>{add(e.clientX,e.clientY);try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}});
 c.addEventListener('pointermove',e=>{if(e.buttons&&performance.now()-last>150)add(e.clientX,e.clientY)});
 addEventListener('contextmenu',e=>e.preventDefault());
+function star(r){x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.5:r;x.lineTo(Math.cos(a)*q,Math.sin(a)*q)}x.closePath();x.fill()}
+function heart(r){x.beginPath();x.moveTo(0,r);x.bezierCurveTo(-r*1.6,0,-r*.8,-r*1.2,0,-r*.4);x.bezierCurveTo(r*.8,-r*1.2,r*1.6,0,0,r);x.fill()}
 function draw(now){
+requestAnimationFrame(draw);
+if(!mode)return;
 x.clearRect(0,0,innerWidth,innerHeight);
+x.textAlign='center';x.textBaseline='middle';x.font='100px sans-serif';
 items=items.filter(p=>now-p.t<1800);
-x.textAlign='center';x.textBaseline='middle';x.font='100px sans-serif';x.fillStyle='#fff';
-for(const p of items){const a=Math.max(0,(now-p.t)/1800),s=1.55*Math.min(1,a*5);
-x.save();x.globalAlpha=Math.max(0,1-a*a);x.translate(p.x,p.y-a*80);x.scale(s,s);x.fillText(p.k,0,0);x.restore()}
-if(!items.length)x.fillText('⭐',innerWidth/2,innerHeight/2);
-requestAnimationFrame(draw)}
+for(const p of items){const a=Math.max(0,(now-p.t)/1800),r=70*Math.min(1,a*5);
+x.save();x.globalAlpha=Math.max(0,1-a*a);x.fillStyle=p.c;x.translate(p.x,p.y-a*80);
+if(mode==='emoji'){x.scale(r/45,r/45);x.fillText(p.e,0,0)}
+else if(p.s===0){x.beginPath();x.arc(0,0,r,0,7);x.fill()}else if(p.s===1)star(r*1.2);else heart(r);
+x.restore()}
+if(!items.length){x.fillStyle='#ffd23f';x.fillText('⭐',innerWidth/2,innerHeight/2)}}
 requestAnimationFrame(draw);
 </script>
 </body>
