@@ -6,10 +6,10 @@
 <title>সোনামণির খেলা</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#14213d;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-#menu{height:100%;display:flex;flex-direction:column;justify-content:center;gap:24px;padding:24px;box-sizing:border-box}
-h1{color:#fff;text-align:center;margin:0}
-button{border:0;border-radius:28px;padding:28px;font-size:26px;font-weight:bold;color:#14213d}
-button span{display:block;font-size:64px}
+#menu{height:100%;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:18px;padding:18px;box-sizing:border-box}
+h1{grid-column:1/-1;color:#fff;text-align:center;margin:0}
+button{border:0;border-radius:28px;padding:24px 8px;font-size:20px;font-weight:bold;color:#14213d}
+button span{display:block;font-size:60px}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:none}
 </style>
 </head>
@@ -18,6 +18,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:none}
 <h1>সোনামণির খেলা</h1>
 <button style="background:#ffd23f" onclick="start('shape')"><span>⭐</span>রঙিন আকৃতি</button>
 <button style="background:#3ddc97" onclick="start('emoji')"><span>🐶</span>ইমোজি মজা</button>
+<button style="background:#f78fe0" onclick="start('balloon')"><span>🎈</span>বেলুন ফাটানো</button>
+<button style="background:#4cc9f0" onclick="start('fish')"><span>🐠</span>মাছের পুকুর</button>
 </div>
 <canvas id="c"></canvas>
 <script>
@@ -25,40 +27,65 @@ const c=document.getElementById('c'),x=c.getContext('2d'),menu=document.getEleme
 const colors=['#ff5d5d','#ffd23f','#3ddc97','#4cc9f0','#f78fe0','#ff9f43'];
 const notes=[262,294,330,392,440,523];
 const emojis=['🐶','🐱','🐰','🦁','🐘','🐥','🦋','🐠','🍎','🍌','🍓','⚽','🎈','🚗','🌸','🌈','⭐','🌙','😀','❤️'];
-let mode=null,items=[],audio,last=0,n=0;
+let mode=null,items=[],balloons=[],fish=[],audio,last=0,n=0,prev=0;
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=()=>Math.floor(Math.random()*6);
 function size(){const d=devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d;x.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',size);
-function start(m){mode=m;items=[];menu.style.display='none';c.style.display='block';size()}
+function balloon(px,py){return{x:px,y:py,c:colors[pick()],v:rnd(1,2.2)}}
+function start(m){mode=m;items=[];balloons=[];fish=[];menu.style.display='none';c.style.display='block';size();
+for(let i=0;i<6;i++){
+if(m==='balloon')balloons.push(balloon(rnd(60,innerWidth-60),rnd(innerHeight*.3,innerHeight*1.2)));
+if(m==='fish')fish.push({x:rnd(40,innerWidth-40),y:rnd(40,innerHeight-40),tx:rnd(40,innerWidth-40),ty:rnd(40,innerHeight-40),e:['🐠','🐟','🐡'][i%3],right:false})}}
 function inGame(){return mode!==null}
-function showMenu(){mode=null;items=[];c.style.display='none';menu.style.display='flex'}
-function sound(f){try{
+function showMenu(){mode=null;c.style.display='none';menu.style.display='grid'}
+function sound(f){if(performance.now()-last<100)return;last=performance.now();try{
 audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
 const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
 o.type='triangle';o.frequency.value=f*2;g.gain.setValueAtTime(0.001,t);g.gain.exponentialRampToValueAtTime(0.9,t+0.03);g.gain.exponentialRampToValueAtTime(0.001,t+0.5);
 const k=audio.createDynamicsCompressor();o.connect(g).connect(k).connect(audio.destination);o.start(t);o.stop(t+0.55)}catch(e){}}
-function add(px,py){
+function tap(px,py){
 if(!mode)return;
-const i=Math.floor(Math.random()*6);
-items.push({x:px,y:py,c:colors[i],s:n%3,e:emojis[n%emojis.length],t:performance.now()});n++;
-if(items.length>25)items.shift();
-if(performance.now()-last>120){sound(notes[i]);last=performance.now()}}
-c.addEventListener('pointerdown',e=>{add(e.clientX,e.clientY);try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}});
-c.addEventListener('pointermove',e=>{if(e.buttons&&performance.now()-last>150)add(e.clientX,e.clientY)});
+const i=pick(),t=performance.now();
+if(mode==='balloon'){
+const h=balloons.findIndex(b=>Math.hypot(px-b.x,(py-b.y)/1.25)<75);
+if(h>=0){const b=balloons[h];for(let k=0;k<12;k++)items.push({x:b.x,y:b.y,vx:Math.cos(k*.52)*6,vy:Math.sin(k*.52)*6,c:b.c,t:t,kind:'bit'});
+balloons[h]=balloon(rnd(60,innerWidth-60),innerHeight+100);sound(700)}
+else{balloons.push(balloon(px,py));if(balloons.length>10)balloons.shift();sound(notes[i])}
+}else if(mode==='fish'){
+for(const f of fish){f.tx=px+rnd(-60,60);f.ty=py+rnd(-60,60)}
+items.push({x:px,y:py,t:t,kind:'ring'});sound(notes[i])
+}else{items.push({x:px,y:py,c:colors[i],s:n%3,e:emojis[n%emojis.length],t:t,kind:'pop'});n++;sound(notes[i])}
+if(items.length>60)items.splice(0,items.length-60)}
+c.addEventListener('pointerdown',e=>{tap(e.clientX,e.clientY);try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}});
+c.addEventListener('pointermove',e=>{if(e.buttons&&(mode==='shape'||mode==='emoji')&&performance.now()-last>150)tap(e.clientX,e.clientY)});
 addEventListener('contextmenu',e=>e.preventDefault());
+function circle(a,b,r){x.beginPath();x.arc(a,b,r,0,7);x.fill()}
 function star(r){x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.5:r;x.lineTo(Math.cos(a)*q,Math.sin(a)*q)}x.closePath();x.fill()}
 function heart(r){x.beginPath();x.moveTo(0,r);x.bezierCurveTo(-r*1.6,0,-r*.8,-r*1.2,0,-r*.4);x.bezierCurveTo(r*.8,-r*1.2,r*1.6,0,0,r);x.fill()}
 function draw(now){
 requestAnimationFrame(draw);
+const k=Math.min(3,(now-prev)/16.7);prev=now;
 if(!mode)return;
 x.clearRect(0,0,innerWidth,innerHeight);
-x.textAlign='center';x.textBaseline='middle';x.font='100px sans-serif';
-items=items.filter(p=>now-p.t<1800);
-for(const p of items){const a=Math.max(0,(now-p.t)/1800),r=70*Math.min(1,a*5);
-x.save();x.globalAlpha=Math.max(0,1-a*a);x.fillStyle=p.c;x.translate(p.x,p.y-a*80);
-if(mode==='emoji'){x.scale(r/45,r/45);x.fillText(p.e,0,0)}
-else if(p.s===0){x.beginPath();x.arc(0,0,r,0,7);x.fill()}else if(p.s===1)star(r*1.2);else heart(r);
+x.textAlign='center';x.textBaseline='middle';
+for(const b of balloons){b.y-=b.v*k;if(b.y<-100){b.y=innerHeight+100;b.x=rnd(60,innerWidth-60)}
+x.fillStyle=b.c;x.beginPath();x.ellipse(b.x,b.y,48,62,0,0,7);x.fill();
+x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(b.x,b.y+62);x.quadraticCurveTo(b.x+14,b.y+90,b.x,b.y+115);x.stroke();
+x.fillStyle='rgba(255,255,255,.4)';circle(b.x-16,b.y-22,11)}
+x.font='64px sans-serif';x.fillStyle='#fff';
+for(const f of fish){const dx=f.tx-f.x,dy=f.ty-f.y;
+if(Math.hypot(dx,dy)<25){f.tx=rnd(40,innerWidth-40);f.ty=rnd(40,innerHeight-40)}
+if(Math.abs(dx)>10)f.right=dx>0;f.x+=dx*.025*k;f.y+=dy*.025*k;
+x.save();x.translate(f.x,f.y+Math.sin(now/200+f.x/40)*5);if(f.right)x.scale(-1,1);x.fillText(f.e,0,0);x.restore()}
+items=items.filter(p=>now-p.t<(p.kind==='pop'?1800:600));
+for(const p of items){const age=Math.max(0,now-p.t);x.save();
+if(p.kind==='bit'){x.globalAlpha=Math.max(0,1-age/600);x.fillStyle=p.c;circle(p.x+p.vx*age/16,p.y+p.vy*age/16,9)}
+else if(p.kind==='ring'){x.globalAlpha=Math.max(0,1-age/600);x.strokeStyle='#fff';x.lineWidth=5;x.beginPath();x.arc(p.x,p.y,10+age/6,0,7);x.stroke()}
+else{const a=age/1800,r=70*Math.min(1,a*5);x.globalAlpha=Math.max(0,1-a*a);x.fillStyle=p.c;x.translate(p.x,p.y-a*80);
+if(mode==='emoji'){x.font='100px sans-serif';x.scale(r/45,r/45);x.fillText(p.e,0,0)}
+else if(p.s===0)circle(0,0,r);else if(p.s===1)star(r*1.2);else heart(r)}
 x.restore()}
-if(!items.length){x.fillStyle='#ffd23f';x.fillText('⭐',innerWidth/2,innerHeight/2)}}
+if(!items.length&&(mode==='shape'||mode==='emoji')){x.font='100px sans-serif';x.fillStyle='#ffd23f';x.fillText('⭐',innerWidth/2,innerHeight/2)}}
 requestAnimationFrame(draw);
 </script>
 </body>
