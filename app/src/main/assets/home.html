@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#14213d;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#menu{height:100%;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:14px;padding:16px;box-sizing:border-box}
+h1{grid-column:1/-1;color:#fff;text-align:center;margin:0}
+button{border:0;border-radius:24px;padding:14px 6px;font-size:18px;font-weight:bold;color:#14213d}
+button span{display:block;font-size:46px}
+#card{display:none;height:100%;flex-direction:column;align-items:center;justify-content:center;color:#14213d;font-weight:bold}
+#l{font-size:45vw;line-height:1.2}#p{font-size:34vw}#w{font-size:12vw}
+.pop{animation:pop .4s}@keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.1)}}
+</style>
+</head>
+<body>
+<div id="menu"></div>
+<div id="card"><div id="l"></div><div id="p"></div><div id="w"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const data={
+bn:'অ অজগর 🐍,আ আম 🥭,ই ইঁদুর 🐭,ঈ ঈগল 🦅,উ উট 🐫,ঊ ঊষা 🌅,ঋ ঋষি 🧘,এ একতারা 🪕,ঐ ঐরাবত 🐘,ও ওল 🍠,ঔ ঔষধ 💊',
+en:'A Apple 🍎,B Ball ⚽,C Cat 🐱,D Dog 🐶,E Elephant 🐘,F Fish 🐟,G Grapes 🍇,H Hat 🎩,I Icecream 🍦,J Juice 🧃,K Kite 🪁,L Lion 🦁,M Mango 🥭,N Nest 🪺,O Orange 🍊,P Parrot 🦜,Q Queen 👸,R Rabbit 🐰,S Sun ☀️,T Tiger 🐯,U Umbrella ☂️,V Van 🚐,W Watch ⌚,X Xylophone 🎵,Y Yoyo 🪀,Z Zebra 🦓'};
+const games=[['bn','অ','অ আ ই','#ff9f43'],['en','🔤','ABCD','#ff8a8a'],['shape','⭐','রঙিন আকৃতি','#ffd23f'],['emoji','🐶','ইমোজি মজা','#3ddc97'],['balloon','🎈','বেলুন ফাটানো','#f78fe0'],['fish','🐠','মাছের পুকুর','#4cc9f0']];
+const bg=['#ffd23f','#3ddc97','#4cc9f0','#f78fe0','#ff9f43'];
+let lang=null,i=0,last=0;
+$('menu').innerHTML='<h1>সোনামণির খেলা</h1>';
+for(const[m,icon,name,col]of games){const b=document.createElement('button');b.style.background=col;b.innerHTML='<span>'+icon+'</span>'+name;
+b.onclick=()=>{if(data[m]){lang=m;i=0;$('menu').style.display='none';$('card').style.display='flex';show()}else location.href='index.html#'+m};$('menu').appendChild(b)}
+function show(){const list=data[lang].split(','),[l,w,p]=list[i%list.length].split(' ');
+$('l').textContent=l;$('w').textContent=w;$('p').textContent=p;document.body.style.background=bg[i%5];
+const card=$('card');card.classList.remove('pop');void card.offsetWidth;card.classList.add('pop');
+last=Date.now();if(window.Android)Android.speak(lang==='bn'?l+', '+w:l+'. '+l+' for '+w,lang)}
+$('card').addEventListener('pointerdown',()=>{try{navigator.vibrate(60)}catch(e){}if(Date.now()-last<1500)return;i++;show()});
+function inGame(){return lang!==null}
+function showMenu(){lang=null;$('card').style.display='none';$('menu').style.display='grid';document.body.style.background='#14213d'}
+addEventListener('contextmenu',e=>e.preventDefault());
+</script>
+</body>
+</html>
