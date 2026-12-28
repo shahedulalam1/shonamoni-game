@@ -12,7 +12,7 @@ button span{display:block;font-size:42px}
 #card{display:none;height:100%;flex-direction:column;align-items:center;justify-content:center;color:#14213d;font-weight:bold}
 #l{font-size:45vw;line-height:1.2}#p{font-size:34vw}#w{font-size:12vw}
 .pop{animation:pop .4s}@keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.1)}}
-#piano{display:none;height:100%;flex-direction:column;gap:6px;padding:8px;box-sizing:border-box}
+#piano{display:none;height:100%;flex-direction:column;gap:6px;padding:8px;box-sizing:border-box;touch-action:none}
 .key{flex:1;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold;color:#14213d}
 .key.on{filter:brightness(1.6);transform:scale(.96)}
 </style>
@@ -43,10 +43,16 @@ function note(f){audio=audio||new AudioContext();audio.resume();const t=audio.cu
 g.gain.setValueAtTime(0.001,t);g.gain.exponentialRampToValueAtTime(0.7,t+0.01);g.gain.exponentialRampToValueAtTime(0.001,t+1.2);g.connect(k).connect(audio.destination);
 for(const[type,mul]of[['triangle',1],['sine',2]]){const o=audio.createOscillator();o.type=type;o.frequency.value=f*mul;o.connect(g);o.start(t);o.stop(t+1.25)}}
 [['সা',523,'#ff5d5d'],['রে',587,'#ff9f43'],['গা',659,'#ffd23f'],['মা',698,'#3ddc97'],['পা',784,'#4cc9f0'],['ধা',880,'#6c8cff'],['নি',988,'#b8a1ff'],['সা',1047,'#f78fe0']].forEach(([name,f,col])=>{
-const d=document.createElement('div');d.className='key';d.style.background=col;d.textContent=name;
-d.addEventListener('pointerdown',()=>{note(f);buzz();d.classList.add('on');setTimeout(()=>d.classList.remove('on'),200)});$('piano').appendChild(d)});
+const d=document.createElement('div');d.className='key';d.style.background=col;d.textContent=name;d.dataset.f=f;$('piano').appendChild(d)});
+const held=new Map();
+function touch(e){const d=document.elementFromPoint(e.clientX,e.clientY);
+if(!d||!d.dataset.f||held.get(e.pointerId)===d)return;
+held.set(e.pointerId,d);note(+d.dataset.f);buzz();d.classList.add('on');setTimeout(()=>d.classList.remove('on'),200)}
+$('piano').addEventListener('pointerdown',e=>{held.delete(e.pointerId);touch(e)});
+$('piano').addEventListener('pointermove',e=>{if(e.buttons)touch(e)});
+for(const type of['pointerup','pointercancel'])addEventListener(type,e=>held.delete(e.pointerId));
 function inGame(){return mode!==null}
-function showMenu(){mode=null;$('card').style.display='none';$('piano').style.display='none';$('menu').style.display='grid';document.body.style.background='#14213d'}
+function showMenu(){mode=null;held.clear();$('card').style.display='none';$('piano').style.display='none';$('menu').style.display='grid';document.body.style.background='#14213d'}
 addEventListener('contextmenu',e=>e.preventDefault());
 </script>
 </body>
