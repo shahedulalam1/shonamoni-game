@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#14213d;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-#menu{height:100%;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:10px;padding:12px;box-sizing:border-box}
+#menu{height:100%;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:8px;padding:10px;box-sizing:border-box}
 h1{grid-column:1/-1;color:#fff;text-align:center;margin:0}
-button{border:0;border-radius:24px;padding:8px 6px;font-size:18px;font-weight:bold;color:#14213d}
-button span{display:block;font-size:40px}
+button{border:0;border-radius:22px;padding:6px;font-size:17px;font-weight:bold;color:#14213d}
+button span{display:block;font-size:36px}
+button:last-child:nth-child(even){grid-column:1/-1}
 #card{display:none;height:100%;flex-direction:column;align-items:center;justify-content:center;color:#14213d;font-weight:bold}
 #l{font-size:45vw;line-height:1.2}#p{font-size:34vw}#w{font-size:12vw}
 .pop{animation:pop .4s}@keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.1)}}
@@ -16,7 +17,12 @@ button span{display:block;font-size:40px}
 .key{flex:1;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold;color:#14213d}
 #drum{display:none;height:100%;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:10px;padding:10px;box-sizing:border-box}
 .pad{border-radius:50%;align-self:center;justify-self:center;width:44vw;height:44vw;border:8px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:56px}
-.on{filter:brightness(1.6);transform:scale(.94)}
+#tabla{display:none;height:100%;flex-direction:column;align-items:center;justify-content:space-evenly}
+.tb{border-radius:50%;border:5vw solid #a65f2b;box-sizing:border-box;background:#f3dfb8;position:relative}
+.tb i{position:absolute;border-radius:50%;background:#222;pointer-events:none}
+#dayan{width:66vw;height:66vw}#dayan i{width:42%;height:42%;left:29%;top:29%}
+#bayan{width:80vw;height:80vw;border-color:#9aa0a6}#bayan i{width:40%;height:40%;left:30%;top:18%}
+.on{filter:brightness(1.4);transform:scale(.94)}
 </style>
 </head>
 <body>
@@ -24,17 +30,18 @@ button span{display:block;font-size:40px}
 <div id="card"><div id="l"></div><div id="p"></div><div id="w"></div></div>
 <div id="piano"></div>
 <div id="drum"></div>
+<div id="tabla"><div class="tb" id="dayan"><i></i></div><div class="tb" id="bayan"><i></i></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const data={
 bn:'অ অজগর 🐍,আ আম 🥭,ই ইঁদুর 🐭,ঈ ঈগল 🦅,উ উট 🐫,ঊ ঊষা 🌅,ঋ ঋষি 🧘,এ একতারা 🪕,ঐ ঐরাবত 🐘,ও ওল 🍠,ঔ ঔষধ 💊',
 en:'A Apple 🍎,B Ball ⚽,C Cat 🐱,D Dog 🐶,E Elephant 🐘,F Fish 🐟,G Grapes 🍇,H Hat 🎩,I Icecream 🍦,J Juice 🧃,K Kite 🪁,L Lion 🦁,M Mango 🥭,N Nest 🪺,O Orange 🍊,P Parrot 🦜,Q Queen 👸,R Rabbit 🐰,S Sun ☀️,T Tiger 🐯,U Umbrella ☂️,V Van 🚐,W Watch ⌚,X Xylophone 🎵,Y Yoyo 🪀,Z Zebra 🦓'};
-const games=[['bn','অ','অ আ ই','#ff9f43'],['en','🔤','ABCD','#ff8a8a'],['piano','🎹','পিয়ানো','#b8a1ff'],['drum','🥁','ড্রাম','#ffb3c7'],['shape','⭐','রঙিন আকৃতি','#ffd23f'],['emoji','🐶','ইমোজি মজা','#3ddc97'],['balloon','🎈','বেলুন ফাটানো','#f78fe0'],['fish','🐠','মাছের পুকুর','#4cc9f0']];
+const games=[['bn','অ','অ আ ই','#ff9f43'],['en','🔤','ABCD','#ff8a8a'],['piano','🎹','পিয়ানো','#b8a1ff'],['drum','🥁','ড্রাম','#ffb3c7'],['tabla','🪘','তবলা','#e8b879'],['shape','⭐','রঙিন আকৃতি','#ffd23f'],['emoji','🐶','ইমোজি মজা','#3ddc97'],['balloon','🎈','বেলুন ফাটানো','#f78fe0'],['fish','🐠','মাছের পুকুর','#4cc9f0']];
 const bg=['#ffd23f','#3ddc97','#4cc9f0','#f78fe0','#ff9f43'];
 let mode=null,i=0,last=0,audio,out,noise;
 $('menu').innerHTML='<h1>সোনামণির খেলা</h1>';
 for(const[m,icon,name,col]of games){const b=document.createElement('button');b.style.background=col;b.innerHTML='<span>'+icon+'</span>'+name;
-b.onclick=()=>{if(data[m]){open(m,'card','flex');i=0;show()}else if(m==='piano')open(m,'piano','flex');else if(m==='drum')open(m,'drum','grid');else location.href='index.html#'+m};$('menu').appendChild(b)}
+b.onclick=()=>{if(data[m]){open(m,'card','flex');i=0;show()}else if(m==='piano'||m==='tabla')open(m,m,'flex');else if(m==='drum')open(m,'drum','grid');else location.href='index.html#'+m};$('menu').appendChild(b)}
 function open(m,id,display){mode=m;$('menu').style.display='none';$(id).style.display=display}
 function buzz(){try{navigator.vibrate(60)}catch(e){}}
 function flash(d){d.classList.add('on');setTimeout(()=>d.classList.remove('on'),150)}
@@ -59,6 +66,12 @@ const d=document.createElement('div');d.className='key';d.style.background=col;d
 ['🔔','#ff9f43',()=>hiss(5000,0.6,1.2)]].forEach(([icon,col,play])=>{
 const d=document.createElement('div');d.className='pad';d.style.background=col;d.textContent=icon;
 d.addEventListener('pointerdown',()=>{ready();play();buzz();flash(d)});$('drum').appendChild(d)});
+function tabla(id,center,rim){const d=$(id);d.addEventListener('pointerdown',e=>{ready();const r=d.getBoundingClientRect();
+const far=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)>r.width*0.27;(far?rim:center)();buzz();flash(d)})}
+tabla('dayan',()=>{tone('sine',370,362,0.8,0.7);tone('sine',740,736,0.35,0.45);tone('sine',1110,1105,0.15,0.3)},
+()=>{hiss(3000,0.35,0.04);tone('triangle',740,730,0.7,0.25);tone('sine',1480,1470,0.3,0.18)});
+tabla('bayan',()=>{tone('sine',100,165,1,0.8);tone('triangle',200,330,0.35,0.5)},
+()=>{hiss(900,0.5,0.06);tone('triangle',190,140,0.7,0.12)});
 const held=new Map();
 function touch(e){const d=document.elementFromPoint(e.clientX,e.clientY);
 if(!d||!d.dataset.f||held.get(e.pointerId)===d)return;
@@ -67,7 +80,7 @@ $('piano').addEventListener('pointerdown',e=>{held.delete(e.pointerId);touch(e)}
 $('piano').addEventListener('pointermove',e=>{if(e.buttons)touch(e)});
 for(const type of['pointerup','pointercancel'])addEventListener(type,e=>held.delete(e.pointerId));
 function inGame(){return mode!==null}
-function showMenu(){mode=null;held.clear();for(const id of['card','piano','drum'])$(id).style.display='none';$('menu').style.display='grid';document.body.style.background='#14213d'}
+function showMenu(){mode=null;held.clear();for(const id of['card','piano','drum','tabla'])$(id).style.display='none';$('menu').style.display='grid';document.body.style.background='#14213d'}
 addEventListener('contextmenu',e=>e.preventDefault());
 </script>
 </body>
