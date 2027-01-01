@@ -66,12 +66,11 @@ const d=document.createElement('div');d.className='key';d.style.background=col;d
 ['🔔','#ff9f43',()=>hiss(5000,0.6,1.2)]].forEach(([icon,col,play])=>{
 const d=document.createElement('div');d.className='pad';d.style.background=col;d.textContent=icon;
 d.addEventListener('pointerdown',()=>{ready();play();buzz();flash(d)});$('drum').appendChild(d)});
-function tabla(id,center,rim){const d=$(id);d.addEventListener('pointerdown',e=>{ready();const r=d.getBoundingClientRect();
+function sample(name){const base=new Audio(encodeURIComponent(name)+'.wav');base.preload='auto';return()=>{const a=base.cloneNode();a.play().catch(()=>{})}}
+function tabla(id,center,rim){const d=$(id);d.addEventListener('pointerdown',e=>{const r=d.getBoundingClientRect();
 const far=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)>r.width*0.27;(far?rim:center)();buzz();flash(d)})}
-tabla('dayan',()=>{tone('sine',370,362,0.8,0.7);tone('sine',740,736,0.35,0.45);tone('sine',1110,1105,0.15,0.3)},
-()=>{hiss(3000,0.35,0.04);tone('triangle',740,730,0.7,0.25);tone('sine',1480,1470,0.3,0.18)});
-tabla('bayan',()=>{tone('sine',100,165,1,0.8);tone('triangle',200,330,0.35,0.5)},
-()=>{hiss(900,0.5,0.06);tone('triangle',190,140,0.7,0.12)});
+tabla('dayan',sample('Tabla Hi Ring 2'),sample('Tabla Hi Slap 2'));
+tabla('bayan',sample('Tabla Low 2'),sample('Tabla Slap 1'));
 const held=new Map();
 function touch(e){const d=document.elementFromPoint(e.clientX,e.clientY);
 if(!d||!d.dataset.f||held.get(e.pointerId)===d)return;
